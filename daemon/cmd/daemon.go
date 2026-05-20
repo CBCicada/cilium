@@ -903,6 +903,8 @@ func newDaemon(ctx context.Context, cleaner *daemonCleanup, params *daemonParams
 		log.WithError(err).Error("Unable to start IPsec key watcher")
 	}
 
+	d.startReloadSignalWatcher(d.ctx)
+
 	return &d, restoredEndpoints, nil
 }
 

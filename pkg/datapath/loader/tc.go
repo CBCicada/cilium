@@ -22,10 +22,21 @@ import (
 
 // attachSKBProgram attaches prog to device using tcx if available and enabled,
 // or legacy tc as a fallback.
-func attachSKBProgram(device netlink.Link, prog *ebpf.Program, progName, bpffsDir string, parent uint32, tcxEnabled bool) error {
+func attachSKBProgram(device netlink.Link, prog *ebpf.Program, progName, bpffsDir string, parent uint32, tcxEnabled bool) (err error) {
 	if prog == nil {
 		return fmt.Errorf("program %s is nil", progName)
 	}
+
+	// retains a copy of the ebpf program fd so that cilium can be notified of purge
+	defer func() {
+		if err != nil {
+			return
+		}
+		key := fmt.Sprintf("%s@%s", progName, device.Attrs().Name)
+		if rerr := bpf.RetainProgram(key, prog); rerr != nil {
+			log.WithError(rerr).Warnf("program retainer Clone failed for %s; IMA-driven reload may be silent", key)
+		}
+	}()
 
 	if tcxEnabled {
 		// If the device is a netkit device, we know that netkit links are

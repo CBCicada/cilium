@@ -76,6 +76,7 @@ func loadDatapath(spec *ebpf.CollectionSpec, mapRenames map[string]string, const
 		},
 		Constants: constants,
 	}
+	applyBPFSigner(&collOpts.CollectionOptions)
 	if err := bpf.MkdirBPF(pinPath); err != nil {
 		return nil, nil, fmt.Errorf("creating bpffs pin path: %w", err)
 	}

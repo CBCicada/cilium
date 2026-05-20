@@ -1189,6 +1189,14 @@ type ProgLoadAttr struct {
 	CoreRelos          Pointer
 	CoreReloRecSize    uint32
 	LogTrueSize        uint32
+
+	// For ebpf program signature
+	ProgTokenFd int32
+	FdArrayCnt  uint32
+
+	Signature     Pointer
+	SignatureSize uint32
+	KeyringID     int32
 }
 
 func ProgLoad(attr *ProgLoadAttr) (*FD, error) {

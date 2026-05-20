@@ -101,6 +101,19 @@ type ProgramOptions struct {
 	// (containers) or where it is in a non-standard location. Defaults to
 	// use the kernel module BTF from a well-known location if nil.
 	KernelModuleTypes map[string]*btf.Spec
+
+	Signer    func([]byte) ([]byte, error)
+	KeyringID int32
+}
+
+var (
+	defaultSigner    func([]byte) ([]byte, error)
+	defaultKeyringID int32
+)
+
+func SetDefaultSigner(signer func([]byte) ([]byte, error), keyringID int32) {
+	defaultSigner = signer
+	defaultKeyringID = keyringID
 }
 
 // ProgramSpec defines a Program.
@@ -379,6 +392,24 @@ func newProgramWithOptions(spec *ProgramSpec, opts ProgramOptions) (*Program, er
 	bytecode := buf.Bytes()
 	attr.Insns = sys.NewSlicePointer(bytecode)
 	attr.InsnCnt = uint32(len(bytecode) / asm.InstructionSize)
+
+	signer := opts.Signer
+	keyringID := opts.KeyringID
+	if signer == nil && defaultSigner != nil {
+		signer = defaultSigner
+		keyringID = defaultKeyringID
+	}
+	if signer != nil {
+		sig, err := signer(bytecode)
+		if err != nil {
+			return nil, fmt.Errorf("signing program: %w", err)
+		}
+		if len(sig) > 0 {
+			attr.Signature = sys.NewSlicePointer(sig)
+			attr.SignatureSize = uint32(len(sig))
+			attr.KeyringID = keyringID
+		}
+	}
 
 	if spec.AttachTarget != nil {
 		targetID, err := findTargetInProgram(spec.AttachTarget, spec.AttachTo, spec.Type, spec.AttachType)
