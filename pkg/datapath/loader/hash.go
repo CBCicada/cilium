@@ -7,9 +7,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
 
 	datapath "github.com/cilium/cilium/pkg/datapath/types"
 )
+
+const bpfSourceLink = "/var/lib/cilium/bpf"
 
 // datapathHash represents a unique enumeration of the datapath configuration.
 type datapathHash []byte
@@ -17,6 +20,11 @@ type datapathHash []byte
 // hashDatapath returns a new datapath hash based on the specified datapath.
 func hashDatapath(c datapath.ConfigWriter, nodeCfg *datapath.LocalNodeConfiguration) (datapathHash, error) {
 	d := sha256.New()
+	if target, err := os.Readlink(bpfSourceLink); err == nil {
+		_, _ = d.Write([]byte("bpf-source:"))
+		_, _ = d.Write([]byte(target))
+		_, _ = d.Write([]byte{0})
+	}
 	err := c.WriteNodeConfig(d, nodeCfg)
 	if err != nil {
 		return nil, err

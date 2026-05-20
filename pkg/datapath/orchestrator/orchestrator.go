@@ -81,6 +81,7 @@ type orchestrator struct {
 type reinitializeRequest struct {
 	ctx     context.Context
 	errChan chan error
+	force   bool
 }
 
 type orchestratorParams struct {
@@ -215,7 +216,7 @@ func (o *orchestrator) reconciler(ctx context.Context, health cell.Health) error
 
 		// Reinitializeing is expensive, only do so if the configuration has changed.
 		prevConfig := o.latestLocalNodeConfig.Load()
-		if prevConfig == nil || !prevConfig.DeepEqual(&localNodeConfig) {
+		if request.force || prevConfig == nil || !prevConfig.DeepEqual(&localNodeConfig) {
 			if err := o.reinitialize(ctx, request, &localNodeConfig); err != nil {
 				o.params.Log.Warn("Failed to initialize datapath, retrying later",
 					logfields.Error, err,
@@ -262,6 +263,16 @@ func (o *orchestrator) Reinitialize(ctx context.Context) error {
 	o.trigger <- reinitializeRequest{
 		ctx:     ctx,
 		errChan: errChan,
+	}
+	return <-errChan
+}
+
+func (o *orchestrator) ReinitializeForce(ctx context.Context) error {
+	errChan := make(chan error)
+	o.trigger <- reinitializeRequest{
+		ctx:     ctx,
+		errChan: errChan,
+		force:   true,
 	}
 	return <-errChan
 }
