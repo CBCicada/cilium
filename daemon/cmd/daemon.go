@@ -101,6 +101,7 @@ type Daemon struct {
 
 	endpointCreator endpointcreator.EndpointCreator
 	endpointManager endpointmanager.EndpointManager
+	orchestrator    datapath.Orchestrator
 
 	endpointAPIFence endpointapi.Fence
 
@@ -309,6 +310,7 @@ func newDaemon(ctx context.Context, cleaner *daemonCleanup, params *daemonParams
 		bwManager:         params.BandwidthManager,
 		endpointCreator:   params.EndpointCreator,
 		endpointManager:   params.EndpointManager,
+		orchestrator:      params.Orchestrator,
 		endpointMetadata:  params.EndpointMetadata,
 		k8sWatcher:        params.K8sWatcher,
 		ipam:              params.IPAM,
@@ -729,6 +731,8 @@ func newDaemon(ctx context.Context, cleaner *daemonCleanup, params *daemonParams
 	if err := params.IPsecKeyCustodian.StartBackgroundJobs(params.NodeHandler); err != nil {
 		d.logger.Error("Unable to start IPsec key watcher", logfields.Error, err)
 	}
+
+	d.startReloadSignalWatcher(d.ctx)
 
 	return &d, restoredEndpoints, nil
 }

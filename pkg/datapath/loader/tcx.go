@@ -66,20 +66,12 @@ func attachTCX(logger *slog.Logger, device netlink.Link, prog *ebpf.Program, pro
 		return fmt.Errorf("attaching tcx: %w", err)
 	}
 
-	defer func() {
-		// The program was successfully attached using tcx. Closing a link does not
-		// detach the program if the link is pinned.
-		if err := l.Close(); err != nil {
-			logger.Warn("Failed to close tcx link for program",
-				logfields.ProgName, progName,
-			)
-		}
-	}()
-
 	pin := filepath.Join(bpffsDir, progName)
 	if err := l.Pin(pin); err != nil {
+		_ = l.Close()
 		return fmt.Errorf("pinning link at %s for program %s : %w", pin, progName, err)
 	}
+	bpf.RetainLink(pin, l)
 
 	logger.Info("Program attached to device using tcx",
 		logfields.ProgName, progName,

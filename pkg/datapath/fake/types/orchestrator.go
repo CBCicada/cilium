@@ -23,6 +23,10 @@ func (f *FakeOrchestrator) Reinitialize(ctx context.Context) error {
 	return nil
 }
 
+func (f *FakeOrchestrator) ReinitializeForce(ctx context.Context) error {
+	return nil
+}
+
 func (f *FakeOrchestrator) ReloadDatapath(ctx context.Context, ep datapath.Endpoint, stats *metrics.SpanStat) (string, error) {
 	return "", nil
 }

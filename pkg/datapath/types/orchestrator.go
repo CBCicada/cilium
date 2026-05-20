@@ -12,6 +12,7 @@ import (
 
 type Orchestrator interface {
 	Reinitialize(ctx context.Context) error
+	ReinitializeForce(ctx context.Context) error
 
 	DatapathInitialized() <-chan struct{}
 	ReloadDatapath(ctx context.Context, ep Endpoint, stats *metrics.SpanStat) (string, error)

@@ -1440,7 +1440,10 @@ type ProgLoadAttr struct {
 	CoreReloRecSize    uint32
 	LogTrueSize        uint32
 	ProgTokenFd        int32
-	_                  [4]byte
+	FdArrayCnt         uint32
+	Signature          TypedPointer[uint8]
+	SignatureSize      uint32
+	KeyringID          int32
 }
 
 func ProgLoad(attr *ProgLoadAttr) (*FD, error) {

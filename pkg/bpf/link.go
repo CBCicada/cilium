@@ -22,11 +22,12 @@ func UpdateLink(pin string, prog *ebpf.Program) error {
 	if err != nil {
 		return fmt.Errorf("opening pinned link %s: %w", pin, err)
 	}
-	defer l.Close()
 
 	if err = l.Update(prog); err != nil {
+		_ = l.Close()
 		return fmt.Errorf("updating link %s: %w", pin, err)
 	}
+	RetainLink(pin, l)
 	return nil
 }
 
